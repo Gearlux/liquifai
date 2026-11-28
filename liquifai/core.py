@@ -732,8 +732,10 @@ class LiquifyApp:
             # `escape`: the message is untrusted text interpolated into a Rich MARKUP
             # string, so any bracketed run that parses as a style is silently eaten —
             # a hint like `pip install 'myapp[extra]'` would render as `pip install
-            # 'myapp'`, i.e. a WRONG instruction handed to the user.
-            console.print(f"[red]Error:[/red] {escape(str(exc))}")
+            # 'myapp'`, i.e. a WRONG instruction handed to the user. `soft_wrap`: the line is never
+            # hard-wrapped — off a terminal Rich wrapped at 80 columns and cut a word longer than the
+            # room left, so a long path broke inside its name and could not be copied.
+            console.print(f"[red]Error:[/red] {escape(str(exc))}", soft_wrap=True)
             sys.exit(1)
 
     def _route(self, argv: List[str]) -> "Invocation":

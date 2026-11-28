@@ -40,7 +40,7 @@ When a command runs via `app.run()`:
 
 | Failure | Behavior | Exit code |
 |---|---|---|
-| `LiquifaiError` or `confluid.ConfluidError` (bad config, unresolvable class, invalid declaration) | One clean `Error: …` line on the console; full traceback written to the log file at DEBUG | 1 |
+| `LiquifaiError` or `confluid.ConfluidError` (bad config, unresolvable class, invalid declaration) | One clean `Error: …` line on the console, never wrapped by it (a long path stays whole; a terminal wraps the line on screen); full traceback written to the log file at DEBUG | 1 |
 | Same, with `--debug` on the line | The exception **propagates** — full traceback on the console | (Python default) |
 | Missing `--config` file | `ConfigNotFoundError` -> dedicated `Configuration file not found` message | 1 |
 | Unknown command/group | `UnknownCommandError` -> `Unknown command or group` (or help when no default command exists) | 1 |

@@ -4,6 +4,13 @@ All notable changes to liquifai are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow
 [semver](https://semver.org/) — pre-1.0, minor bumps may break.
 
+## [Unreleased]
+
+### Fixed
+- **An error line keeps a long path whole.** The `Error: …` line a failed command prints is no longer wrapped by the
+  console: off a terminal it was cut at 80 columns, inside a word as long as a file path, so the path could not be
+  copied. It is now one line; a terminal wraps it on screen.
+
 ## [0.4.0] - 2026-11-26
 
 ### Breaking

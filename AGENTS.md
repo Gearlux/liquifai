@@ -152,7 +152,8 @@ project folder shadows the package.
 - Raise only classes from `exceptions.py`; each also inherits its builtin, and `LiquifaiError`
   does not subclass `confluid.ConfluidError`. Library code raises; only `run()` exits. There, a
   `LiquifaiError` or `ConfluidError` becomes one `Error: …` line (message
-  `rich.markup.escape`d, prefix still styled) and exit 1; under `--debug` it propagates. Any other
+  `rich.markup.escape`d, prefix still styled, never hard-wrapped — `soft_wrap=True`: off a terminal Rich wrapped at 80
+  columns and cut a long path inside its name, 2026-11-28) and exit 1; under `--debug` it propagates. Any other
   exception always propagates. (`tests/test_exceptions.py`, `tests/test_failure_contract.py`)
 - A parameter without a default that nothing supplied (checked after DI) raises
   `MissingArgumentError`, naming the CLI path and both spellings.

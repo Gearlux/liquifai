@@ -162,3 +162,19 @@ def test_the_error_prefix_is_still_styled(monkeypatch: Any, capsys: Any) -> None
 
     out = capsys.readouterr().out
     assert "Error:" in out and "[red]" not in out, "the style tag must be consumed, not printed"
+
+
+def test_a_long_path_reaches_a_pipe_whole_on_one_line(monkeypatch: Any, capsys: Any) -> None:
+    """The error line is never hard-wrapped. Off a terminal Rich wrapped it at 80 columns and cut a word longer than the
+    room left, so a long path broke inside its name — ``…/bad.yam`` then ``l: …`` (measured 2026-11-28) — and could
+    not be copied. Soft-wrapped, a terminal folds it on screen and a pipe gets one line."""
+    path = "/tmp/pytest-of-runner/pytest-0/popen-gw0/test_a_malformed_workspace_fil0/bad.yaml"
+    message = f"{path}: a workspace file roots at a 'workspace:' key"
+    app = _raising_app("long-path-app", message)
+    monkeypatch.setattr(sys, "argv", ["long-path-app", "boom"])
+    set_context(None)
+
+    with pytest.raises(SystemExit):
+        app.run()
+
+    assert f"Error: {message}" in capsys.readouterr().out.splitlines()
