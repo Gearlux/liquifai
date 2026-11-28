@@ -1077,8 +1077,8 @@ TAB offered every key of the document and filed the included file's under `optio
 `captures: !class:…` that a list item references (`formats: [!ref:captures]`, folded into one `--ops` row) had no
 table, and the included keys none at all. The user chose to show them in both, under their own heading: an
 included file's top-level keys the file itself does not write are `ConfigHelp.included`, a group per include
-titled as the including file writes it (`confluid.locate.locate` reads the spelling and imports nothing; a confluid
-without it shows the file's path), placed after the scopes in both listings; a key two includes write is listed
+titled as the including file writes it (`confluid.locate.locate` reads the spelling and imports nothing; an include it
+cannot name shows the file's path), placed after the scopes in both listings; a key two includes write is listed
 with the first. A `!class:` block no table of the walk lists — the walk reaches neither it nor a parameter that
 references it (`ConfigHelp.references`) — gets a `--help` table of its own after the walk's, from what the config
 says of it (`ConfigHelp.types`, `values`, `docs`), as TAB lists its group. The user also chose to drop from TAB

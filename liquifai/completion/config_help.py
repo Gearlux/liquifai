@@ -268,20 +268,15 @@ def _include_spellings(reads: List[Path]) -> Dict[Path, str]:
     entry's ``include: pkg://other-project/config/base.yaml`` names that file ``pkg://other-project/config/base.yaml``.
 
     Read with :func:`confluid.locate.locate`, which resolves an include as :func:`confluid.load` does and imports
-    nothing; a confluid without it, or a file it cannot read, leaves the file unnamed (its path is shown).
+    nothing; a file it cannot read leaves the file unnamed (its path is shown).
     """
-    try:
-        from confluid.locate import locate
-    except ImportError:  # a confluid older than its go-to-definition reader
-        return {}
+    from confluid.locate import locate  # imported here: a completion module imports only the standard library
+
     spellings: Dict[Path, str] = {}
     for read in reads:
         try:
             text = read.read_text(encoding="utf-8")
-            try:
-                mentions = locate(text, read, kinds=("include",))  # the classes' sources are not read for this
-            except TypeError:  # a confluid whose locate takes no kinds
-                mentions = locate(text, read)
+            mentions = locate(text, read, kinds=("include",))  # the classes' sources are not read for this
         except Exception:  # an unreadable file: its includes stay unnamed, never a failed TAB
             continue
         for mention in mentions:

@@ -297,23 +297,6 @@ def test_the_includes_are_named_without_finding_a_classs_source(config: Path, mo
     assert asked and all(tuple(kinds) == ("include",) for kinds in asked)
 
 
-def test_a_confluid_whose_locate_takes_no_kinds_still_names_the_includes(
-    config: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    import confluid.locate as locate_mod
-
-    real = locate_mod.locate
-    monkeypatch.setattr(locate_mod, "locate", lambda text, path: real(text, path))  # no `kinds`
-    assert [group.source for group in read_config_help(config).included] == ["shared.yaml"]
-
-
-def test_an_include_that_cannot_be_named_shows_its_files_path(config: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A confluid without its go-to-definition reader names no include: the file's path stands in."""
-    monkeypatch.setitem(sys.modules, "confluid.locate", None)
-    assert config_help_mod._include_spellings([config]) == {}
-    assert [group.source for group in read_config_help(config).included] == [str((config.parent / "shared.yaml"))]
-
-
 def test_an_unreadable_file_names_none_of_its_includes(tmp_path: Path) -> None:
     assert config_help_mod._include_spellings([tmp_path / "missing.yaml"]) == {}
 
