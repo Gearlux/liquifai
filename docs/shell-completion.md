@@ -179,8 +179,8 @@ For `my-app run flow.yaml`, whose `steps:` hold `RunConfig` blocks, the listing 
 top-level keys) and `options of the runs' runnable (BuildCatalog)` (the parameters of their top-level blocks), each key
 bare as it is typed (`--overwrite`, `--workers`), helped by the run's own file, and marked `[2 of 4 runs]` when not
 every run has it. A key the flow lists itself is not repeated, and a run that cannot be read lists nothing. What a
-typed key reaches is the command's to say (liquifai only lists): `recordstream run` hands a key the workflow does not
-use to every run.
+typed key reaches is the command's to say (liquifai only lists): a command that runs workflows may hand a key the
+workflow does not use to every run.
 
 A top-level mapping some class parameter reads through `!ref:` is a group of knobs — `flow: {only: [], workers: 2}`
 beside `only: !ref:flow.only` lists `--flow.only` and `--flow.workers`, each with its own comment, and TAB offers them
