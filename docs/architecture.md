@@ -187,6 +187,24 @@ a docs generator). Do NOT re-implement the descent inline "just for this one
 case" — that is exactly how the previous drift started. `tests/test_walk.py`
 pins that both adapters answer identically.
 
+### Amendment: a token that names a config file must find one (2026-10-27)
+
+A token after a script command that resolves to no file is left for the positional and override parsers — it
+may be a positional or a `key=value`. One that plainly NAMES a config file was left there too: `my-app run
+missing.yaml` read `missing.yaml` as a stray override, warned about an unrecognised token and ran the command on no
+config at all. `walk.names_a_config` (a `.yaml` / `.yml` suffix, or a `pkg://` reference) is the test: `_prepare`
+refuses such a token with `Configuration file not found: <token>` before anything runs. A `pkg://` reference goes to
+confluid as text and never through `Path`, which would collapse its `//`. A bare word (`demo`, which gains `.yaml`
+only when that file exists) keeps falling through, since nothing says it was meant as a file.
+
+```console
+$ my-app run missing.yaml
+Error: Configuration file not found: missing.yaml
+```
+
+The file is still resolved once, by `confluid.resolve_config_path`: a new place to look is added to confluid's
+resolver, never as a second `.exists()` chain here.
+
 ---
 
 ## 4. Settability is confluid's question, never re-derived here
@@ -1329,3 +1347,73 @@ source: !class:mypkg.Source {}
 
 **What you may change.** The set may come from somewhere that knows more (a declared type of the key). Do not add a
 second spelling for text, and do not reach into nested keys without a rule for which object a dotted key addresses.
+
+## 18. A parameter's declared type decides how its flag is read (2026-10-30)
+
+**Context.** `--key` alone meant `True` and `--key word` gave `key` the word, whatever the command declared. Three
+things followed: `--dry-run name=x` set `dry_run='name=x'` although completion already offered no value slot after a
+bool flag; `--name` alone (or `--name --dry-run`) set `name=True` on a `str` parameter and the command ran; and a
+parameter typed `Literal["text", "json"]` took `xml` and failed somewhere inside the command.
+
+**Decision.** Three checks, all read from the command's signature and all approved by the user on 2026-10-30.
+
+- *A switch.* A bare key the command declares `bool` or `Optional[bool]` (`overrides.bool_param_names`) takes the
+  next word only when that word reads as a yes/no value — `true`/`false`/`yes`/`no`/`on`/`off`, `0`/`1` — else it is
+  `True` and the word is read on its own. The parser then agrees with completion's `signature_bool_flags`.
+- *A valued option.* A bare key naming a parameter with any other declared type (`overrides.valued_param_names`)
+  given without a value raises `MissingOptionValueError`, named by the command's path.
+- *A closed set.* A parameter typed `Literal`, `Optional[Literal]` or a union of `Literal`s, inside `Annotated` too
+  (`core.choice_params`), given a value outside the set raises `InvalidChoiceError` from `_check_choices`. It runs
+  after DI, beside the missing-argument check, so a value from a config key of the parameter's name is judged like a
+  typed one.
+
+Rejected: validating every annotation (liquifai is not a type checker, and the config engine owns the types of what
+it builds); coercing the word to the declared type (a per-type table the verbatim rule of record 17 already refuses).
+
+**Consequences.**
+
+- Dotted keys, config keys, and a parameter that is unannotated or `Any` keep `--key value` and the implicit `True`.
+- The choice match is type-exact: `True` is not `1`. An Optional's `None` is accepted and never listed in the
+  message — nobody types it. A positional is named `<name>`, an option `--name`.
+- A union with an open member (`Union[int, Literal["auto"]]`) has no closed set and is not judged.
+
+**Example.**
+
+```python
+@app.command()
+def show(name: str = "", dry_run: bool = False, plan_format: Literal["text", "json"] = "text") -> None: ...
+```
+
+`my-app show --dry-run name=x` → `dry_run=True, name='x'`; `my-app show --name` → `Error: my-app show: --name needs a
+value …`; `my-app show --plan_format xml` → `Error: my-app show: --plan_format must be one of text, json; got 'xml'`.
+
+**What you may change.** The messages' wording; the yes/no words, in the one place that reads them
+(`overrides._takes_the_word`). Do not grow the choice check into type validation, and do not let the parser and
+completion disagree on which flags open a value slot.
+
+## 19. The `Error:` line is the message escaped, on one line (2026-11-28)
+
+**Context.** `run()` turns a `LiquifaiError` or a `ConfluidError` into one `Error: …` line and exit code 1. The
+message is text liquifai did not write — a path, a pip hint, a config value — printed through Rich. Rich reads
+`[...]` as a style tag, so `pip install 'myapp[extra]'` printed as `pip install 'myapp'`: a wrong instruction. And
+off a terminal Rich wraps at 80 columns and cuts a word longer than the room left, so a long path broke inside its
+name and could not be copied.
+
+**Decision.** The message goes through `rich.markup.escape`, the `Error:` prefix keeps its style, and the line is
+printed with `soft_wrap=True`: Rich never inserts a line break into it. The same escape applies to every text an
+app's author wrote that help renders — the description, a docstring, each table cell, the command index — where
+`[epochs=1]` otherwise vanished as a style tag.
+
+**Consequences.**
+
+- A terminal wraps a long line itself, at its own width; a pipe or a log file gets the line whole.
+- An author cannot style their own help text with Rich markup: it is shown as written.
+
+**Example.**
+
+```python
+console.print(f"[red]Error:[/red] {escape(str(exc))}", soft_wrap=True)
+```
+
+**What you may change.** The prefix's style. Do not print an exception's text or an author's text unescaped, and do
+not hard-wrap the error line.

@@ -1,28 +1,129 @@
 # liquifai — backlog
 
-Open work for this project. Cross-cutting / multi-project initiatives live in the
-workspace root `TASKS.md`. Completed items are not archived here — git history is the record.
+Open work for this project. Cross-project work lives in the workspace root `TASKS.md`. A finished entry is deleted;
+git history is the record.
 
-- [ ] Declare `liquifai.apps` entry point in sairen's pyproject (work machine — submodule not checked out here) so its discovery stops depending on the probe fallback @todo @chore
-- [ ] **Architecture-review follow-ups (2026-08-21).** Verify each against sairen's checkout (`../sairen`; its suite runs against the local liquifai) before it lands. liquifai serves two consumer populations with almost disjoint surfaces: the workspace apps use `LiquifyApp(name, description)` + `@script_command` + `run()` + `liquifai.context`; sairen is the sole consumer of the bridge, `@operation`/`build_commands`, presenters, both context factories, `make_mcp_tools`, and the dynamic-completion machinery. The bridge STAYS (user decision 2026-08-21); the risk is that its half of the library is developed blind against hand-rolled fakes. @architecture
-    - **Bridge tripwire** — so a liquifai change that breaks the bridge's one consumer surfaces before release: sairen CI installing `liquifai @ git+…@main` and/or growing `tests/bridge_fakes.py` toward a contract suite (group tests hand-build `PolicyContext` instead of going through `SdkBridge._context`, so the two can drift).
-    - **Completion engine** (bugs reported 2026-08-21): `complete_from_tree` re-counts positionals from `parsed[walk.args_index:]` (`completion/engine.py::_command_candidates`) instead of using `walk.positional_values` already in scope — a promoted config token is still counted as a positional (`app train demo.yaml <TAB>` hints `<beta>` when `<alpha>` is unfilled); a flag-supplied prior positional breaks the dependent lookup (`--name ds1` yields a `<version>` placeholder where `ds1` yields real values); `used_keys` restates the override grammar (`engine.py` vs `overrides.py`, `~key` already diverged — a stdlib-only `grammar.override_keys()` would serve both); `--config`/`-c` is hardcoded (`engine.py:167`) instead of derived from `GLOBAL_FLAG_SPECS`; the `.yaml`-suffix rule exists twice (`engine.py:80`, `router.py:64`). No test covers script-command-with-positionals completion — add with the fix.
-    - **Cache robustness**: a cache file whose JSON is not a dict (`null`, a list) raises uncaught `AttributeError` through all six readers (measured: `read_value_cache` on `null` → `'NoneType' object has no attribute 'get'`) and `_fast_complete.main()` has no top-level guard — the never-break-the-shell contract lives only in the templates' `2>/dev/null`; the three age/`changed_at` readers skip the version check the value readers perform, so after a version bump the fresh-looking age suppresses the self-heal; unify the six readers/three writers into one guarded `_read_payload`/`_write_payload` pair (retires both); writes are non-atomic, `.pending` throttle markers never unlinked, per-input caches never evicted; an explicit `--refresh-completions` whose providers ALL crash prints "No positional completion providers registered" (`completion/tree.py` swallow → `completion_cli.py:106`) — factually wrong, should report the failures.
-    - **Deletions**: the subprocess probe (`completion/discover.py` `_probe_is_liquifai_app`, `discover_liquifai_apps`, the hand-maintained `_NON_APP_BIN_PREFIXES` denylist) + the `--show-completion` cache side effect it forces (`completion_cli.py`) — prerequisites are the sairen entry-point item above PLUS matrainer declaring `liquifai.apps` (it ships a liquifai app, `[project.scripts]` only); the dead `_HELPERS_MARKER`/`_HELPERS_END_MARKER` duplicate pair at `completion/shells.py:369-370` (the live pair is `install.py:20-21`); `_introspect_function_keys` (`completion/tree.py:404`, only `tests/test_completion.py` calls it); the 13 `completion/__init__` re-exports nothing outside the package reaches (external usage of the 50-name surface is exactly `detect_shell` + `install_for_apps`, both aisland: `aisland/aisland/completion.py:200`).
-    - **Contract questions for the next minor** (decide alongside the `Fluid.kwargs`-write removal below, since all touch the delivery contract): positional values bind verbatim strings while the `--flag` spelling of the same parameter goes through `parse_value` — `app download 7` gives `"7"`, `--count 7` gives `7` (`core.py` documents it; `di.resolve_kwargs` has the annotation and could coerce); `run()` takes no argv (tests monkeypatch `sys.argv`; the embedding-host story behind the raise-don't-exit mandate is incomplete without `run(argv=None)`); no public read-only accessor for registered commands (five downstream suites read `app._commands`/`_script_cmds`/`__liquifai_flow_mode__`); `expand_strings`' blanket `expandvars` has no escape for a literal `$` in a YAML value and is config-engine work living in the CLI layer (confluid itself never expands `$VAR`, so non-liquifai confluid consumers silently lack the substitution).
-    - **Cross-project hygiene found in passing**: a signal project's `pyproject.toml` declares a liquifai dependency and uses nothing; aisland imports `liquifai.completion` (`aisland/aisland/completion.py:200`) without declaring it; sonair and raidar-ultralytics declare the `liquifai.apps` entry point while depending on liquifai only transitively; chainwind/curaitor/traidwind mark liquifai `ignore_missing_imports` in mypy despite `py.typed`; `LiquifyContext.logger: Any` (`context.py:37`) should be the named loggair type; `flags.bind_dimension_flags`' docstring (`flags.py:127`) still names the removed `!scope:KEY(VAL)` form.
-- [ ] **Host-facts filter is exact only for positively-declared dimensions** @low @host — `host.auto_scopes` reads `confluid.discover_dimension_values`, which reports POSITIVE declarations only, so a document carrying both `!scope:os=linux` and `!notscope:os=darwin` drops the auto value on a Mac and leaves the negation active (confluid itself would have accepted `os=darwin` there and dropped the block). Documented as a known limit in `docs/host-facts.md`. The exact fix needs confluid to expose which dimensions carry a negation — a small accessor over its ONE dimension walker (`confluid/scopes.py::_walk_dimensions` already computes it) — which costs a confluid release plus a floor bump here; deliberately not taken while no config in the workspace has that shape.
-- [ ] **`strict_flags` refuses the flags an operations app forwards to its injected client** @ux — measured 2026-09-26 on a copy of pypeek with `strict_flags=True`: `pypeek info rich --timeout 3` and `--dry_run+` (both documented, both reach the `PyPI` client the context factory builds) fail with `unknown option 'timeout' — it names no parameter of the 'pypeek_info_cmd' command`. The check knows the command's signature and the document's keys, never the context client's constructor, so an app with a context factory cannot opt in; the bare stray-word refusal (`pypeek confluid versions`) is the part it could safely have.
-- [ ] **Per-run state lives on the app object** @architecture — a run's state is stored on the long-lived `LiquifyApp`: `self.context` and `self._active_func` (set in `_prepare` only so `_apply_overrides` can read the command's `short=` map), about 50 references in `liquifai/core.py`. `context.py` keeps the context in a ContextVar so concurrent embeddings do not collide, but `run_command` reads `self.context`, so two runs on one app in one process share it. `liquify()` returning the first file's values for a second file (fixed 2026-10-13) was one symptom. Direction: a per-run object (context, `Invocation`, active command) created by `run()` and passed through the phases, `LiquifyApp` a registry that does not change after it is built — which also gives `run(argv=None)` (the "Contract questions" entry above).
-- [ ] Escalate dropped-override-token warning to a hard error after a bake period @todo @ux  <!-- the `--` pass-through escape hatch shipped 2026-07-26 (walk.tokenize), so the prerequisite is met. -->
-- [ ] Revisit `liquifai.bridge` when a SECOND consumer appears: stabilise the spec vocabulary against both and fold it into the version contract, or split it into its own distribution (docs/architecture.md §6) @todo @architecture
-- [ ] DI silently ignores wrapped annotations: `model: Optional[Model] = None` resolves to `None` instead of an injected instance, with no warning (`di.resolve_kwargs` only matches a bare `@configurable` class). Either handle `Optional`/`Union` — confluid's `to_pydantic` already has the configurable-union rule — or warn when an unresolvable annotation CONTAINS a configurable @todo @di
-- [ ] **Drop the bare-key `Fluid.kwargs` write ENTIRELY — measured safe** @medium @architecture — the flat branch in `overrides.merge_overrides_into_fluids` (`overrides.py:391-392`, `elif accepts_broadcast(cls, k): data.kwargs[k] = v`) is redundant: `apply_overrides` already merges a bare `--key` into the document, so confluid's broadcasting delivers it at materialize time to every declaring node. `tests/test_override_delivery_matrix.py` (14 delivery shapes) passes IDENTICALLY with and without the write; recordstream and sonair suites stayed green and a real 5-cell CLI sweep produced equivalent metrics. Only 8 tests in `tests/test_override_broadcast.py` move (they assert `fluid.kwargs` directly — the mechanism, not a delivered outcome). It silently changes which keys reach which objects — a dropped override is indistinguishable from a config that was never overridden — so it needs a minor release with its own bake, not a patch. A re-verification MUST keep `config_after_cli`'s ordering (`core.py` loads with `flow=False` first and applies overrides after) or it gives a false PASS. When it lands: delete the flat write, rewrite those 8 tests against delivered outcomes, revisit `AGENTS.md` and `docs/architecture.md` record 4 (liquifai stops calling `accepts_broadcast`; only the addressed form remains), and re-verify the matrix against `_move_cli_keys_last` — with the write gone every bare override is delivered by cascade, so document position is the only thing making a CLI value win and the repositioning becomes load-bearing for all of them.
-- [ ] **The param-name and flat-fallback DI blocks are still hoisted into the marker's kwargs** @low @di — the class-name block is no longer hoisted (a hoisted block has no document position, so it could never lose a precedence contest — `docs/architecture.md` §4). The other two selections have the same latent shape but no fix in isolation: `widget: {size: 7}` matches by class name or instance `name:`, and a synthesized marker has neither, so leaving it in the document would make it unreachable rather than mis-ordered. Giving the marker a `name:` would make it addressable — do it together with the `Fluid.kwargs` write removal above, not before.
-- [ ] **Consider teaching the dotted `--head.key` form to walk ATTRIBUTE paths** @low @feature — `--head.key` addresses an instance by its YAML `name:`; `--optimizer.lr` aimed at an `__init__`-body slot addresses nothing (it warns and names the working spelling, so this is ergonomics, not correctness). The engine-side grammar exists (confluid resolves `optimizer.lr:` written inside a marker's block), so the work is mapping the CLI form onto it rather than inventing a path syntax. Weigh against the bare form, which reaches the same slot today.
-- [ ] `flags.parse_globals` and `flags.bind_dimension_flags` are two sequential passes over the same token list; they are genuinely ordered (the second needs the config the first located) but could share one option-token splitter with `overrides.parse_override_args` @low @cleanup
-- [ ] **Rich integration:** expand the use of Rich for experiment progress bars. @low @feature
-- [ ] **A `strict_flags` refusal names the Python function, not the command** @low @ux — `liquifai/liquifai/core.py:877-880` builds `unknown option 'timeout' — it names no parameter of the 'pypeek_info_cmd' command` from `func.__name__`, while `--help` and `MissingArgumentError` use `LiquifyApp._command_path` (`core.py:954`) and print `pypeek info`. Use the command path there too.
-- [ ] **`HelpLayout` is declared twice** @low @cleanup — `liquifai/liquifai/core.py:39` and `liquifai/liquifai/report.py:11` each write `HelpLayout = Literal["table", "lines"]`; one should import the other (workspace rule: a closed set has one source).
-- [ ] **`liquifai/RATIONALE.md` is an older page that overlaps `docs/architecture.md`** @docs @small — a 2.8 KB rationale page (still calling the project "Liquify") that describes a four-step lifecycle and restates what `docs/architecture.md` §1 and the README already say; nothing links to it. It carries nothing the architecture record lacks, so delete it (the doc-drift pass could not: it may not remove files).
-- [ ] **`liquifai/CHANGELOG.md` `[0.2.0]` names a private consumer** @docs @small — lines 445 and 448 (the `liquifai.bridge` entry) name `sairen` in a published document. It is released history, so the doc-drift pass left it; decide whether a published changelog may be edited for this, and if so genericize to "a consuming project".
+## Completion
+
+- [ ] **The completion engine re-counts positionals instead of using the walk's.** `completion/engine.py`
+  (`_typed_positionals`, the positional-hint block of `complete_from_tree`) counts from `parsed[args_index:]`, so a
+  promoted config token is counted as a positional (`app train demo.yaml <TAB>` hints `<beta>` while `<alpha>` is
+  unfilled) and a prior positional given as its flag breaks the dependent lookup (`--name ds1` yields a `<version>`
+  placeholder where `ds1` yields values). Done: both cases complete as the positional spelling does, from
+  `walk.positional_values`, with tests for a script command that has positionals.
+- [ ] **The engine restates grammar it could derive.** `used_keys` in `completion/engine.py` re-implements the
+  override-key grammar of `overrides.py` (`~key` already differs); `--config` / `-c` is a literal tuple there
+  instead of a set derived from `grammar.GLOBAL_FLAG_SPECS`; the "bare name gains `.yaml`" rule is written in both
+  `engine.py` and `router.py`. Done: one stdlib-only helper in `grammar.py` or `walk.py` serves each pair.
+- [ ] **A cache file whose JSON is not an object crashes the TAB.** Every reader in `completion/cache.py` and
+  `completion/tree.py::read_cache` calls `.get` on whatever `json.load` returns (`null` or a list raises
+  `AttributeError`), and `_fast_complete.main()` has no top-level guard: only the wrappers' `2>/dev/null` hides it.
+  The three age / `changed_at` readers also skip the version check the value readers make, so after a version bump
+  a fresh-looking age suppresses the refresh. Done: one guarded read and one write helper used by all of them, the
+  version checked everywhere, writes atomic, with tests feeding `null` and a list.
+- [ ] **Completion caches are never cleaned.** `.pending` throttle markers are never unlinked and per-input value
+  caches never evicted (`completion/cache.py`). Done: a refresh removes its marker and prunes entries past an age.
+- [ ] **`--refresh-completions` reports "No positional completion providers registered" when every provider
+  crashed** (`completion/tree.py` skips a raising provider, `completion_cli.py` prints the message for an empty
+  result). Done: the message names the providers that failed.
+- [ ] **Remove the subprocess probe once every app declares `liquifai.apps`.** Missing declarations: the private
+  SDK app (not checked out on every machine) and matrainer (`[project.scripts]` only). Then delete
+  `_probe_is_liquifai_app`, `discover_liquifai_apps`' probe branch and `_NON_APP_BIN_PREFIXES` in
+  `completion/discover.py`, and the cache side effect of `--show-completion` in `completion_cli.py` that the probe
+  forces.
+- [ ] **Dead names in `completion/`:** the `_HELPERS_MARKER` / `_HELPERS_END_MARKER` pair in
+  `completion/shells.py` duplicates the live pair in `completion/install.py`; `_introspect_function_keys`
+  (`completion/tree.py`) is called only by `tests/test_completion.py`; `completion/__init__.py` re-exports private
+  names nothing outside the package imports. Done: each is deleted, with its test.
+
+## Overrides and DI
+
+- [ ] **Drop the bare-key `Fluid.kwargs` write.** The flat branch of `overrides.merge_overrides_into_fluids`
+  (`elif accepts_broadcast(cls, k): data.kwargs[k] = v`) is redundant: `apply_overrides` merges a bare `--key` into
+  the document and confluid's broadcast delivers it. `tests/test_override_delivery_matrix.py` passes with and
+  without the write; the tests in `tests/test_override_broadcast.py` that assert `fluid.kwargs` directly must be
+  rewritten against delivered outcomes. It changes which keys reach which objects, so it needs a minor release. A
+  re-verification must keep `config_after_cli`'s ordering (`core.py` loads with `flow=False` and applies overrides
+  after) or it passes falsely. Done: the write is gone, `AGENTS.md` and `docs/architecture.md` §4 say only the
+  addressed form asks confluid, and the matrix is re-run against `_move_cli_keys_last`, which then carries every
+  bare override's precedence.
+- [ ] **The parameter-name and whole-document DI blocks are still hoisted into the marker's kwargs** (`di.py`,
+  `hoist_block`), so they have no document position (`docs/architecture.md` §4). A synthesized marker has no
+  `name:`, so leaving the block in the document would make it unreachable. Done, together with the entry above:
+  the marker gets a `name:` and neither block is hoisted.
+- [ ] **DI ignores a wrapped annotation without a word.** `model: Optional[Model] = None` resolves to `None`:
+  `di.resolve_kwargs` matches only a bare `@configurable` class. Done: `Optional` / `Union` of a configurable is
+  injected, or a warning names the parameter.
+- [ ] **A positional binds text where its flag spelling binds a parsed value:** `app download 7` gives `"7"`,
+  `--count 7` gives `7` (`core.py` binds positionals verbatim; `di.resolve_kwargs` has the annotation). Decide with
+  the user whether a positional is coerced to its annotation; done when both spellings give the same value or
+  `docs/commands-and-di.md` states the difference.
+- [ ] **`expand_strings` has no escape for a literal `$`** (`overrides.py`: `os.path.expandvars` on every string),
+  and it is config-engine work in the CLI layer — a confluid user without liquifai gets no `$VAR` substitution.
+  Done: an escape exists, or the expansion moves into confluid.
+- [ ] **Consider dotted `--head.key` walking ATTRIBUTE paths.** `--head.key` addresses an instance by its YAML
+  `name:`; `--optimizer.lr` aimed at an `__init__`-body slot addresses nothing and warns with the working spelling.
+  confluid resolves `optimizer.lr:` inside a marker's block, so the work is mapping the CLI form onto that.
+- [ ] **Turn the dropped-token warning into an error by default** (`overrides.parse_override_args`; an
+  `UnknownFlagError` only under `strict_flags`). Needs the user's sign-off.
+- [ ] **`flags.parse_globals`, `flags.bind_dimension_flags` and `overrides.parse_override_args` each split option
+  tokens themselves.** The two flag passes are ordered (the second needs the config the first located). Done: one
+  shared splitter.
+
+## The app object
+
+- [ ] **Per-run state lives on the app object.** `LiquifyApp.context` and `_active_func` are set per run on the
+  long-lived app (`core.py`), so two runs on one app in one process share them although `context.py` keeps the
+  context in a ContextVar. Done: `run()` creates a per-run object (context, `Invocation`, active command) passed
+  through the phases, and `LiquifyApp` is a registry that does not change after it is built.
+- [ ] **`run()` takes no argv** (`core.py`; tests monkeypatch `sys.argv`). Done: `run(argv=None)`, which the
+  per-run object above makes straightforward.
+- [ ] **No public read-only accessor for the registered commands:** consumers' tests read `app._commands`,
+  `_script_cmds` and `__liquifai_flow_mode__`. Done: one documented accessor.
+- [ ] **`strict_flags` refuses the flags an operations app forwards to its injected client.** With
+  `strict_flags=True` on a copy of `examples/pypeek`, `pypeek info rich --timeout 3` fails with `unknown option
+  'timeout'`: `_check_strict_flags` knows the command's signature and the document's keys, never the context
+  factory's parameters. Done: the factory's parameters count as declared, so such an app can opt in.
+- [ ] **A `strict_flags` refusal names the Python function, not the command.** `core._check_strict_flags` builds
+  its message from `func.__name__` (`'pypeek_info_cmd' command`). Done: it uses `LiquifyApp._command_path`.
+- [ ] **`HelpLayout` is declared twice,** in `core.py` and `report.py`. Done: one imports the other.
+- [ ] **`LiquifyContext.logger` is `Any`** (`context.py`). Done: it is loggair's logger type.
+- [ ] **`flags.bind_dimension_flags`' docstring names the `!scope:KEY(VAL)` form,** which confluid does not read.
+
+## Host facts
+
+- [ ] **The host-facts filter is exact only for positively declared dimensions.** `host.auto_scopes` reads
+  `confluid.discover_dimension_values`, which reports positive declarations only: a document with `!scope:os=linux`
+  beside `!notscope:os=darwin` drops the detected value on a Mac and leaves the negation active
+  (`docs/host-facts.md` states the limit). Done: confluid exposes which dimensions carry a negation (its dimension
+  walker computes it), the floor here rises, and `auto_scopes` keeps the value.
+
+## Bridge
+
+- [ ] **The bridge is developed against hand-written fakes only.** The policy tests build `PolicyContext` by hand
+  instead of going through `SdkBridge._context` (`tests/bridge_fakes.py`, `tests/test_bridge_policies.py`), so a
+  change can break the one consumer unseen. Done: the fakes go through `SdkBridge._context`, or the consumer's CI
+  installs liquifai from `main`.
+- [ ] **Revisit `liquifai.bridge` when a SECOND consumer appears:** stabilise the spec vocabulary against both and
+  fold it into the version contract, or split it into its own distribution (`docs/architecture.md` §6).
+
+## Docs
+
+- [ ] **The README promises "progress reporting via Rich"** ("Key Features"); `liquifai/` has no progress API.
+  Done: a progress helper exists with its page and example, or the line is removed.
+- [ ] **`RATIONALE.md` overlaps `docs/architecture.md`.** It calls the project "Liquify", describes a four-step
+  lifecycle and nothing links to it. Done: deleted, after checking §1 holds everything it says.
+- [ ] **`CHANGELOG.md` `[0.2.0]` names a private consumer** in the `liquifai.bridge` entry. Decide with the user
+  whether released history may be edited; if so, write "a consuming project".
+- [ ] **User docs name dependent projects:** `docs/architecture.md` §13 names two workspace apps in its command
+  lines and cites another project's architecture record, §13 and §17 name classes of a consuming project, and
+  `docs/shell-completion.md` ("A config that starts other runs") names one. Done: each is `my-app` / "a consuming
+  project".
+
+## Other projects (found while reviewing liquifai)
+
+- [ ] A signal project's `pyproject.toml` declares a liquifai dependency and imports nothing of it.
+- [ ] sonair and raidar-ultralytics declare the `liquifai.apps` entry point while depending on liquifai only
+  transitively: declare the dependency.
+- [ ] chainwind and traidwind list `liquifai.*` (and `confluid.*`, `loggair.*`) in a mypy `ignore_missing_imports`
+  override although the packages ship `py.typed`: remove them.
