@@ -25,6 +25,7 @@ Each topic has its own guide, and every guide has a runnable companion script in
 | [Host Facts](https://github.com/Gearlux/liquifai/blob/main/docs/host-facts.md) | The `os` / `device` scopes and the injected `platform` namespace — `!scope:os=darwin` blocks and `${platform.os}` values | `host_facts_app.py` |
 | [Error Handling](https://github.com/Gearlux/liquifai/blob/main/docs/error-handling.md) | The typed `LiquifaiError` hierarchy and the CLI failure contract | `failure_contract.py` |
 | [Shell Completion](https://github.com/Gearlux/liquifai/blob/main/docs/shell-completion.md) | Install, the grouped listing of commands, arguments and options, aliases, workspace-local setup, dynamic & dependent positional values | `completion_providers.py` |
+| [MCP Server](https://github.com/Gearlux/liquifai/blob/main/docs/mcp-server.md) | `LLMSafeMCPServer` (`liquifai[mcp]`): an MCP server whose tool schemas every LLM client accepts, announcing tools only |
 | [Architecture Decisions](https://github.com/Gearlux/liquifai/blob/main/docs/architecture.md) | Why liquifai is shaped this way: the hand-rolled parser, out-of-process completion, the shared argv walk, who owns settability | — (records carry inline examples) |
 
 For everything at once, [`examples/pypeek/`](https://github.com/Gearlux/liquifai/tree/main/examples/pypeek)
@@ -230,6 +231,7 @@ print(liquifai.__version__)  # e.g. 0.4.0
 | Extra | What it opts into |
 |---|---|
 | `liquifai[bridge]` | The **provisional** `liquifai.bridge` subpackage (see above). It adds no requirements today — it is a contract marker that records, in your metadata, a dependency on a surface excluded from the version contract. |
+| `liquifai[mcp]` | `liquifai.mcp.LLMSafeMCPServer`, the MCP server base. Installs the MCP SDK (`mcp>=2.0`); without the extra, `import liquifai.mcp` fails and nothing else changes. |
 
 ## Environment variables
 

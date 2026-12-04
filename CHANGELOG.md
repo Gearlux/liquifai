@@ -6,6 +6,12 @@ All notable changes to liquifai are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **`liquifai.mcp.LLMSafeMCPServer`** (extra `liquifai[mcp]`, [docs/mcp-server.md](docs/mcp-server.md)): the MCP
+  SDK's `MCPServer` advertising every tool schema in the subset LLM function-calling APIs accept (no `$ref`, no
+  nullable `anyOf`), and announcing tools only — no resources or prompts it does not have. A call is still validated
+  against the tool's real argument model. `import liquifai` does not import the SDK.
+
 ### Fixed
 - **An error line keeps a long path whole.** The `Error: …` line a failed command prints is no longer wrapped by the
   console: off a terminal it was cut at 80 columns, inside a word as long as a file path, so the path could not be

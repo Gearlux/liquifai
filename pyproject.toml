@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "liquifai"
-version = "0.4.0"
+version = "0.5.0"
 description = "A streamlined, type-safe application framework for Python ML/HPC."
 readme = "README.md"
 authors = [{name = "Gert Behiels"}]
@@ -55,7 +55,11 @@ requires-python = ">=3.12"
 # Note a pip extra cannot make a dependency-free subpackage physically absent
 # from the wheel; this is a declared contract, not an import barrier.
 bridge = []
+# `liquifai[mcp]` — the MCP server base (liquifai.mcp). SDK 2.x: `mcp.server.mcpserver.MCPServer`; the 1.x module
+# path does not exist in 2.x and vice versa, hence the floor.
+mcp = ["mcp>=2.0"]
 dev = [
+    "mcp>=2.0",
     "black>=24.0.0,<25.0.0",
     "isort>=5.13.0,<6.0.0",
     "flake8>=6.0.0,<8.0.0",

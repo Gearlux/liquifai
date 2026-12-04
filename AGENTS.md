@@ -22,6 +22,7 @@ Entry points: `liquifai-complete` (`liquifai._fast_complete:main`, the TAB fast 
 | Help | `report.py` (every Rich rendering) |
 | Operations | `introspection.py` (signature surgery for the CLI and MCP wrappers), `tools.py` (`make_mcp_tools`) |
 | Completion | `completion/` (stdlib-only at import: `tree` the serialized command tree and refresh, `engine` candidates and the grouped listing, `cache` value caches and the throttled spawn, `shells` wrapper scripts and wire format, `install`, `discover` the installed apps, `config_help` a config's keys / scopes / blocks, `config_values` and `config_refs` the entry-point readers), `completion_cli.py` (Rich glue for the completion flags), `_fast_complete.py` |
+| MCP server base | `mcp.py` (`LLMSafeMCPServer`) — needs the `mcp` extra, never imported by `import liquifai` (`tests/test_mcp.py`) |
 | SDK bridge | `bridge/` (`spec`, `group`, `policies`, `shaping`) — provisional, §6 |
 
 Three ways to register a command: `@app.command()` (a hand-written handler), `@app.script_command()` (a handler whose
@@ -29,7 +30,7 @@ first argument is a promoted config file) and `@app.operation()` (a dict-returni
 turns into a CLI command and `make_mcp_tools()` into an MCP tool).
 
 Docs pages: `commands-and-di`, `cli-overrides`, `global-flags`, `host-facts`, `error-handling`, `shell-completion`,
-`architecture`. `examples/` holds each page's runnable twin and two installable apps, `pypeek/` and `linefit/`.
+`mcp-server`, `architecture`. `examples/` holds each page's runnable twin and two installable apps, `pypeek/` and `linefit/`.
 
 ## Architecture decisions
 

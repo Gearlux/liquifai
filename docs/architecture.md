@@ -1417,3 +1417,20 @@ console.print(f"[red]Error:[/red] {escape(str(exc))}", soft_wrap=True)
 
 **What you may change.** The prefix's style. Do not print an exception's text or an author's text unescaped, and do
 not hard-wrap the error line.
+
+## 20. The MCP server base is here, behind an extra (`liquifai.mcp`, 2026-12-04)
+
+**Context.** A server that offers tools over MCP needs the same two corrections whatever its tools do: advertised
+schemas a strict function-calling client accepts, and no announced resources or prompts it does not have. The
+class that makes them was kept as a copy in each package that runs such a server, and a change of the SDK had to be
+made in every copy.
+
+**Decision.** `LLMSafeMCPServer` lives in `liquifai/mcp.py`. It is the SDK's `MCPServer` with `list_tools` passing
+each advertised schema through `confluid.sanitize_schema`, and with the request handlers of resources and prompts
+removed — by the method name each request type declares, so the tuple of types is the one list. The SDK is the
+extra `liquifai[mcp]` (`mcp>=2.0`), never a dependency: `import liquifai` does not reach the module.
+
+**Consequences.** A package with tools to serve depends on `liquifai[mcp]` and holds no copy. The module touches a
+private attribute of the SDK (`_lowlevel_server._request_handlers`), which has no public removal call; a new major
+version of the SDK is checked here once. Not here: tools, a transport, or a choice of which running program a tool
+talks to. Pins: `tests/test_mcp.py`.
