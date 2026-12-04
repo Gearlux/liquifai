@@ -86,8 +86,8 @@ are flowed before the command runs:
 - **`"auto"`:** every kwarg is deep-flowed before the call. Attributes annotated
   with `confluid.Partial` stay deferred so domain code can still flow them at
   runtime with extra kwargs (the classic `configure_optimizers` pattern:
-  `flow(self.optimizer, params=self.parameters())`). Any non-`Lazy` `Class`
-  stub that can't be instantiated raises immediately.
+  `flow(self.optimizer, params=self.parameters())`), and so does a `!lazy:`
+  stub. Any other stub that can't be instantiated raises immediately.
 
 An invalid mode raises `CommandDefinitionError` at decoration time.
 
@@ -111,11 +111,10 @@ This works whether the parameter is annotated with a configurable class
 trainer, an evaluator or a converter, whichever the YAML names — where no single
 class can be named in the signature.
 
-> **Fixed in 0.1.1.** Before that release the `Any` form built the object in
-> isolation, so every top-level key was dropped *silently*: `dataset:` became
-> `None`, `max_epochs: 3` reverted to the parameter default, and the run looked
-> configured. If you call `liquifai.di.deep_flow` yourself, pass the document as
-> `context=` — without it you get the old, silent behaviour.
+> If you call `liquifai.di.deep_flow` yourself, pass the document as `context=`.
+> Without it the object is built in isolation and every top-level key is dropped
+> *silently*: `dataset:` becomes `None` and `max_epochs: 3` reverts to the
+> parameter default.
 
 ## Positional arguments (`positionals=[...]`)
 
@@ -215,7 +214,7 @@ Binding follows the explicit-command rules exactly: only *leading* tokens bind
 (`my-app --lr 0.1 w.yaml` leaves `w.yaml` to the override parser, as `cmd --lr
 0.1 w.yaml` would), a token that resolves to no config file is not swallowed,
 and a default command that declares no positionals and is not a script command
-behaves as before. TAB completion hints the positional at a bare prompt
+binds no leading token. TAB completion hints the positional at a bare prompt
 (`my-app <TAB>` → `<workspace>` beside the command names).
 
 The app typed alone runs its default command — unless that command needs an argument only the

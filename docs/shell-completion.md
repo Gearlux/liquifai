@@ -59,9 +59,8 @@ $ my-app train experiment <TAB>
 
 The config token resolves through the same search tiers dispatch uses (`./`,
 `./config/`, then the XDG dirs), so a `config/experiment.yaml` layout completes
-exactly like one in the working directory. (Completion used to test the typed
-path as-is, which silently limited this to the CWD — see
-[Architecture Decisions §3](architecture.md).)
+exactly like one in the working directory
+([Architecture Decisions §3](architecture.md)).
 
 > **Note:** the option flags are baked into a per-app cache
 > (`~/.cache/liquifai/<app>.json`) that is refreshed automatically every time

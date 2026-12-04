@@ -15,8 +15,7 @@ config override. All forms interoperate in one invocation:
 
 A token that matches **none** of these forms is not applied and liquifai logs a
 **warning** naming it (`Ignoring unrecognized CLI token 'lr' — expected one of:
-…`). Previously such tokens were dropped silently — a typo'd `lr 0.1` instead
-of `--lr 0.1` would run the whole job on defaults without a trace.
+…`).
 
 **Hyphens and underscores are the same key.** `--custom-node URL` and `--custom_node URL`
 both address the parameter `custom_node`, and a dotted key normalises per segment
@@ -188,9 +187,7 @@ class Pinned:
 ```
 
 `--lr 0.9` skips `Pinned` entirely; `--pinned.lr 0.9` still reaches it, because
-an addressed write is not a cascade. (Before this was unified, a flat CLI
-override ignored both opt-outs — see
-[Architecture Decisions §4](architecture.md).)
+an addressed write is not a cascade ([Architecture Decisions §4](architecture.md)).
 
 The dotted form is not limited to a single hop — it is confluid's own path
 grammar, so the wildcard and multi-segment spellings work from the CLI too:
