@@ -33,7 +33,7 @@ Docs pages: `commands-and-di`, `cli-overrides`, `global-flags`, `host-facts`, `e
 
 ## Architecture decisions
 
-Each is a record of `docs/architecture.md`, by number (there is no §7).
+Each is a record of `docs/architecture.md`, by number (number 7 is unused).
 
 - Parsing and routing: §1 a hand-rolled parser instead of Click or Typer · §3 one argv walk for dispatch and
   completion, and a token naming a config file must find one · §5 positionals bind as top-level config keys · §18 a
