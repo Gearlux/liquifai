@@ -317,21 +317,20 @@ Each is a record of `docs/architecture.md`, by number (number 7 is unused).
 
 ## Standing user rulings
 
-- The bridge stays (2026-08-21).
-- A background refresh started by a TAB is accepted as long as `LIQUIFAI_NO_LAZY_COMPLETE=1` disables it
-  (2026-10-13).
-- A token that names a config file and finds none is refused, never read as an override (2026-10-27).
+- The bridge stays.
+- A background refresh started by a TAB is accepted as long as `LIQUIFAI_NO_LAZY_COMPLETE=1` disables it.
+- A token that names a config file and finds none is refused, never read as an override.
 - The listing's order is commands, arguments, the command's options, global options last; the arguments group
-  stays above the options; the palette is `--help`'s with commands in blue (2026-10-28).
+  stays above the options; the palette is `--help`'s with commands in blue.
 - A bool parameter is a switch, a typed option needs its value, a closed set refuses other values — and the choice
-  check never becomes type validation (2026-10-30).
-- `--dump-config` stops and `--save-config` runs: two flags (2026-10-30).
+  check never becomes type validation.
+- `--dump-config` stops and `--save-config` runs: two flags.
 - An undeclared bare scope is refused by confluid's load, not by a liquifai check; a bare scope gets no implicit
-  flag, only the `--scope NAME` hint (2026-10-30).
-- A block parameter fed by a top-level key is listed once, as that key (2026-10-30); `--help` lists what TAB lists,
-  and neither offers a key that holds an object (2026-10-31).
-- Every value flag takes `--flag=VALUE` (2026-10-31).
-- A config key holding text takes a typed value as text; no quote stripping (2026-10-31).
+  flag, only the `--scope NAME` hint.
+- A block parameter fed by a top-level key is listed once, as that key; `--help` lists what TAB lists,
+  and neither offers a key that holds an object.
+- Every value flag takes `--flag=VALUE`.
+- A config key holding text takes a typed value as text; no quote stripping.
 - Turning the dropped-token warning into an error by default needs the user's sign-off (`TASKS.md`).
 
 ## Working on it
