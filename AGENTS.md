@@ -45,7 +45,8 @@ Each is a record of `docs/architecture.md`, by number (number 7 is unused).
 - Logging and errors: §9 a log flag the user did not type is forwarded unset · §19 the `Error:` line is escaped and
   never wrapped.
 - Operations and the bridge: §10 an operation is registered once and wrapped per front-end · §6 `liquifai.bridge`
-  sits outside the version contract · §11 a bridge policy names the `@expose` settings it reads.
+  sits outside the version contract · §11 a bridge policy names the `@expose` settings it reads · §20 the MCP server
+  base is here, behind an extra (`liquifai.mcp`).
 - Completion: §2 completion runs out of process, off a JSON cache · §13 the second TAB's grouped listing (a config's
   keys, scopes, includes, blocks, the runs it starts, `--scope <TAB>`, `--flag=VALUE`) · §16 a config key's value
   completes from a registered provider.
