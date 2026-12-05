@@ -135,9 +135,11 @@ Each is a record of `docs/architecture.md`, by number (number 7 is unused).
   never a `__confluid_*__` marker read, never a parse of a library's error text
   (`tests/test_override_broadcast.py::test_flat_override_is_not_written_into_a_kwargs_targets_own_kwargs`; confluid's
   `tests/test_no_broadcast.py`).
-- **An override that reached nothing is a WARNING,** judged by `confluid.collect_report()` around DI
-  (`overrides.unused_overrides` is the verdict, `warn_unused_overrides` the warning) and emitted before the command
-  body runs — never a local heuristic, never debug or trace
+- **An override that reached nothing is a WARNING,** judged by ONE `confluid.collect_report(context.override_report)`
+  — opened where phase 5 resolves the document with the typed keys (`_resolved_with_lines`: a `${a.b}` reads one) and
+  continued around DI and the `--dump-config` build (an object takes one, a `!ref:` reads one) — with
+  `overrides.unused_overrides` the verdict and `warn_unused_overrides` the warning, emitted before the command body
+  runs — never a local heuristic, never debug or trace
   (`tests/test_override_broadcast.py::test_end_to_end_a_doomed_override_warns_from_the_real_run`,
   `tests/test_unused_overrides.py`).
 - **A bare scope (`!scope:NAME`) gets NO implicit `--NAME` flag;** only keyed dimensions bind (`--KEY VAL`), for
