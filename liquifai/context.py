@@ -1,7 +1,10 @@
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
+
+if TYPE_CHECKING:
+    from confluid import ConfigurationReport
 
 
 @dataclass
@@ -22,6 +25,10 @@ class LiquifyContext:
     # DI materialization in ``confluid.collect_report()`` and warns for every
     # key here the report says matched nothing (``overrides.warn_unused_overrides``).
     cli_overrides: Dict[str, Any] = field(default_factory=dict)
+    # The report that judges ``cli_overrides``, ONE across phases: opened when phase 5 resolves the document again
+    # with them (a ``${a.b}`` placeholder that reads a typed key counts it as used), continued around DI and the
+    # ``--dump-config`` build (an object that takes a key, or a ``!ref:`` that reads one, counts it too).
+    override_report: Optional["ConfigurationReport"] = None
     # The host facts this run resolved (:mod:`liquifai.host`) — ``{"os": "darwin",
     # "device": "mps"}``. They reach a config TWICE: as scope activations (already
     # merged into ``scopes`` above) and as the ``platform:`` key injected into the

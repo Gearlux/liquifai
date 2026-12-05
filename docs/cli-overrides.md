@@ -260,9 +260,12 @@ Two consequences worth knowing:
 ### When an override reaches nothing
 
 Whether an override actually landed is judged by the configuration engine's own
-delivery report, collected around dependency-injection materialization — not
-guessed from the document's shape. Every override the report says matched
-nothing is warned about, before the command body runs. A dotted key whose head
+delivery report — not guessed from the document's shape. One report covers the
+typed keys from the moment the document is resolved with them (where a
+`${paths.root}` placeholder reads one) through dependency-injection
+materialization (where an object takes one, or a `!ref:` reads one). Every
+override the report says matched nothing is warned about, before the command
+body runs, and `--dump-config` judges them the same way. A dotted key whose head
 names no configured instance:
 
 ```
@@ -292,7 +295,11 @@ Override 'quick' matched nothing and was ignored: no configured object accepts
 ```
 
 A bare key that lands on *some* nodes and not others stays silent — that is
-what a document-wide cascade means, not a mistake.
+what a document-wide cascade means, not a mistake. So does a key the
+configuration reads itself: `--data_dir /z` beside `root: !ref:data_dir`, or
+`--paths.root /z` beside `root: ${paths.root}/data`, reached the object through
+the document. A top-level key nothing reads — no object takes it, no reference
+or placeholder reads it — still warns.
 
 The single source of truth for the global-flag vocabulary and token
 classification is `liquifai/grammar.py` (stdlib-only); the parser, `--help`,

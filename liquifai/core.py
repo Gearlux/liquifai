@@ -846,7 +846,7 @@ class LiquifyApp:
                 f"{flag}: no configuration file was given — name one (`{self.name} <config.yaml> {flag}`)."
             )
         if context.dump_config and context.cli_overrides:
-            with confluid.collect_report() as delivery:
+            with confluid.collect_report(context.override_report) as delivery:
                 text = resolved_config_text(context.config_data, context.host_facts)
             overrides.warn_unused_overrides(context.cli_overrides, delivery, context.config_path)
         else:
@@ -1062,6 +1062,9 @@ class LiquifyApp:
 
         self.context.logger.debug(f"Applying CLI overrides: {parsed_overrides}; deletions: {deletions}")
         if parsed_overrides:
+            # One report judges the typed keys: opened here, where a `${a.b}` placeholder reads them, and continued
+            # around DI and the `--dump-config` build, where the objects take them or a `!ref:` reads them.
+            self.context.override_report = confluid.ConfigurationReport()
             self.context.config_data = self._resolved_with_lines(parsed_overrides)
         self.context.config_data = overrides.apply_overrides(self.context.config_data, parsed_overrides, deletions)
         self.context.logger.trace(f"POST-OVERRIDE CONFIG STATE: {self.context.config_data}")
@@ -1082,7 +1085,9 @@ class LiquifyApp:
         for key, value in [*self.context.bound_positionals.items(), *expand_strings(parsed_overrides).items()]:
             appended.pop(key, None)  # a key written again moves to the end, as a later line would
             appended[key] = value
-        return expand_strings(confluid.load(appended, until="document", scopes=self.context.scopes or None))
+        with confluid.collect_report(self.context.override_report):
+            resolved = confluid.load(appended, until="document", scopes=self.context.scopes or None)
+        return expand_strings(resolved)
 
     def _check_strict_flags(self, func: Callable[..., Any]) -> None:
         """Under ``strict_flags``, refuse a bare override that names no parameter of ``func``.
@@ -1155,7 +1160,7 @@ class LiquifyApp:
             return kwargs
 
         if context.cli_overrides:
-            with confluid.collect_report() as report:
+            with confluid.collect_report(context.override_report) as report:
                 kwargs = _materialize_kwargs()
             overrides.warn_unused_overrides(context.cli_overrides, report, context.config_path)
         else:

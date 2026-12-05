@@ -13,6 +13,11 @@ All notable changes to liquifai are documented here. The format follows
   against the tool's real argument model. `import liquifai` does not import the SDK.
 
 ### Fixed
+- **A typed key the configuration reads itself is no longer called unused.** `--data_dir /z` beside
+  `root: !ref:data_dir`, or `--paths.root /z` beside `root: ${paths.root}/data`, reached the object but warned
+  `Override 'data_dir' matched nothing and was ignored`, on a run and on `--dump-config`. One confluid report now
+  judges the typed keys, from where the document is resolved with them through the objects' build, so a reference or a
+  placeholder that reads a key counts; a key nothing reads still warns. Needs confluid's `collect_report(report)`.
 - **An error line keeps a long path whole.** The `Error: …` line a failed command prints is no longer wrapped by the
   console: off a terminal it was cut at 80 columns, inside a word as long as a file path, so the path could not be
   copied. It is now one line; a terminal wraps it on screen.

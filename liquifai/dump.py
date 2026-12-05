@@ -35,7 +35,9 @@ def resolved_config_text(document: Mapping[str, Any], host_facts: Mapping[str, s
     it would pin this machine's facts wherever it runs. A block holding a value the config wrote stays.
     """
     data = dict(document)
-    built = confluid.load(data, context=data, solidify=False)
+    # The document is its own context (top-level keys broadcast), ONE copy of it: a separate `context=` copy would
+    # hold other mappings than the ones a `!ref:` reads, and the report could not count that read as used.
+    built = confluid.load(data, solidify=False)
     if isinstance(built, dict) and built.get(host.NAMESPACE) == dict(host_facts):
         built.pop(host.NAMESPACE)
     return str(confluid.dump(built, qualified=True, defaults=True))
