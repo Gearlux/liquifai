@@ -223,7 +223,7 @@ lower in the file:
 ```yaml
 Trainer:
   layers: 8               # `--Trainer.lr 0.1` re-seats this whole block last,
-lr: 0.9                   # so it now beats this — and 0.1 is what trains
+lr: 0.9                   # so it beats this — and 0.1 is what trains
 ```
 
 The file's `${…}` placeholders read a flag as they would a line written at the end of the file — a dotted
@@ -254,8 +254,8 @@ Two consequences worth knowing:
   --lr 0.2 --Trainer.layers 4` puts the whole `Trainer:` block after the bare
   key, so `0.1` wins on Trainer;
 * re-seating a block the file already declares moves **all** its keys — in the
-  example above, the block's `layers: 8` now also sits after any bare
-  `layers:` key the file declares later, and wins where it used to lose.
+  example above, the block's `layers: 8` also sits after any bare
+  `layers:` key the file declares later, and wins over it.
 
 ### When an override reaches nothing
 

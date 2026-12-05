@@ -43,7 +43,7 @@ spells the device differently re-spells that one fact and keeps the other:
 platform:
   device: gpu        # this engine's word for it
 logdir: /runs/${platform.os}          # still darwin / linux / windows
-accelerator: ${platform.device}       # now gpu
+accelerator: ${platform.device}       # gpu
 ```
 
 The same override can itself be scoped, so the re-spelling only happens where it
